@@ -12,7 +12,8 @@ export default function Projects() {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    image: '',
+    image: null, // Changed to null for file handling
+    imagePreview: '', // For previewing the image
     technologies: '',
     githubLink: '',
     liveLink: '',
@@ -37,27 +38,49 @@ export default function Projects() {
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData({
-      ...formData,
-      [name]: type === 'checkbox' ? checked : value
-    });
+    if (name === 'image' && type === 'file') {
+      const file = e.target.files[0];
+      if (file) {
+        setFormData({
+          ...formData,
+          image: file,
+          imagePreview: URL.createObjectURL(file)
+        });
+      }
+    } else {
+      setFormData({
+        ...formData,
+        [name]: type === 'checkbox' ? checked : value
+      });
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     
     try {
-      const projectData = {
-        ...formData,
-        technologies: formData.technologies.split(',').map(tech => tech.trim()).filter(tech => tech)
-      };
+      // Create FormData object for multipart/form-data
+      const formDataObj = new FormData();
+      formDataObj.append('title', formData.title);
+      formDataObj.append('description', formData.description);
+      if (formData.image) {
+        formDataObj.append('image', formData.image);
+      }
+      formDataObj.append('technologies', formData.technologies);
+      if (formData.githubLink) {
+        formDataObj.append('githubLink', formData.githubLink);
+      }
+      if (formData.liveLink) {
+        formDataObj.append('liveLink', formData.liveLink);
+      }
+      formDataObj.append('featured', formData.featured);
 
       let response;
       if (editingProject) {
-        response = await updateProject(editingProject._id, projectData);
+        response = await updateProject(editingProject._id, formDataObj);
         toast.success(response.message || 'Project updated successfully!');
       } else {
-        response = await createProject(projectData);
+        response = await createProject(formDataObj);
         toast.success(response.message || 'Project created successfully!');
       }
       
@@ -73,8 +96,9 @@ export default function Projects() {
     setFormData({
       title: project.title,
       description: project.description,
-      image: project.image,
-      technologies: project.technologies.join(', '),
+      image: null, // Reset file input
+      imagePreview: project.image || '', // Show existing image
+      technologies: Array.isArray(project.technologies) ? project.technologies.join(', ') : project.technologies,
       githubLink: project.githubLink || '',
       liveLink: project.liveLink || '',
       featured: project.featured || false
@@ -98,7 +122,8 @@ export default function Projects() {
     setFormData({
       title: '',
       description: '',
-      image: '',
+      image: null,
+      imagePreview: '',
       technologies: '',
       githubLink: '',
       liveLink: '',
@@ -170,15 +195,29 @@ export default function Projects() {
                 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Image URL
+                    Project Image *
                   </label>
                   <input
-                    type="url"
+                    type="file"
                     name="image"
+                    accept="image/*"
                     className="input-field"
-                    value={formData.image}
                     onChange={handleInputChange}
                   />
+                  {formData.imagePreview && (
+                    <div className="mt-2">
+                      <img 
+                        src={formData.imagePreview} 
+                        alt="Preview" 
+                        className="w-32 h-32 object-cover rounded border"
+                      />
+                    </div>
+                  )}
+                  {editingProject && !formData.imagePreview && (
+                    <div className="mt-2">
+                      <p className="text-sm text-gray-500">Current image will be kept if no new image is uploaded</p>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -292,14 +331,20 @@ export default function Projects() {
                 </p>
                 
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {project.technologies.map((tech, index) => (
-                    <span 
-                      key={index}
-                      className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800"
-                    >
-                      {tech}
+                  {Array.isArray(project.technologies) ? (
+                    project.technologies.map((tech, index) => (
+                      <span 
+                        key={index}
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800"
+                      >
+                        {tech}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                      {project.technologies}
                     </span>
-                  ))}
+                  )}
                 </div>
                 
                 <div className="mt-4 flex space-x-3">

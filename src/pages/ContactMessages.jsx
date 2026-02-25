@@ -17,6 +17,7 @@ export default function ContactMessages() {
   const fetchMessages = async () => {
     try {
       const data = await getContactMessages();
+      // Ensure we have an array
       setMessages(Array.isArray(data) ? data : []);
     } catch (error) {
       toast.error('Failed to fetch messages');
