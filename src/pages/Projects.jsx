@@ -12,8 +12,8 @@ export default function Projects() {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    image: null, // Changed to null for file handling
-    imagePreview: '', // For previewing the image
+    image: null, // File object for uploading
+    imagePreview: '', // For previewing the uploaded image
     technologies: '',
     githubLink: '',
     liveLink: '',
@@ -38,6 +38,7 @@ export default function Projects() {
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
+    
     if (name === 'image' && type === 'file') {
       const file = e.target.files[0];
       if (file) {
@@ -195,7 +196,7 @@ export default function Projects() {
                 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Project Image *
+                    Project Image (Upload) *
                   </label>
                   <input
                     type="file"

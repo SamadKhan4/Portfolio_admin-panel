@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Create an axios instance with base configuration
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'https://portfoliobackend-production-4d3b.up.railway.app/api',
+  baseURL: 'https://portfoliobackend-production-2fd1.up.railway.app/api',
   timeout: 10000, // 10 seconds timeout
   headers: {
     'Content-Type': 'application/json',
@@ -15,6 +15,9 @@ api.interceptors.request.use(
     const token = localStorage.getItem('adminToken');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+      console.log('Adding auth token to request:', config.method?.toUpperCase(), config.url);
+    } else {
+      console.warn('No auth token found for request:', config.method?.toUpperCase(), config.url);
     }
     return config;
   },
@@ -26,9 +29,13 @@ api.interceptors.request.use(
 // Response interceptor to handle common errors
 api.interceptors.response.use(
   (response) => {
+    console.log('API Response:', response.config.method?.toUpperCase(), response.config.url, response.status);
     return response;
   },
   (error) => {
+    console.error('API Error:', error.config?.method?.toUpperCase(), error.config?.url, error.response?.status);
+    console.error('Error details:', error.response?.data || error.message);
+    
     if (error.response?.status === 401) {
       // Handle unauthorized access
       localStorage.removeItem('adminToken');
@@ -89,7 +96,7 @@ export const createProject = async (formData) => {
   try {
     // Create a new axios instance for file upload with multipart/form-data
     const uploadApi = axios.create({
-      baseURL: import.meta.env.VITE_API_BASE_URL || 'https://portfoliobackend-production-4d3b.up.railway.app/api',
+      baseURL: 'https://portfoliobackend-production-2fd1.up.railway.app/api',
       timeout: 30000, // 30 seconds timeout for file uploads
       headers: {
         'Authorization': `Bearer ${localStorage.getItem('adminToken')}`,
@@ -117,7 +124,7 @@ export const updateProject = async (id, formData) => {
   try {
     // Create a new axios instance for file upload with multipart/form-data
     const uploadApi = axios.create({
-      baseURL: import.meta.env.VITE_API_BASE_URL || 'https://portfoliobackend-production-4d3b.up.railway.app/api',
+      baseURL: 'https://portfoliobackend-production-2fd1.up.railway.app/api',
       timeout: 30000, // 30 seconds timeout for file uploads
       headers: {
         'Authorization': `Bearer ${localStorage.getItem('adminToken')}`,
@@ -143,18 +150,25 @@ export const updateProject = async (id, formData) => {
 
 export const deleteProject = async (id) => {
   try {
+    console.log('Deleting project with ID:', id);
     const response = await api.delete(`/projects/${id}`);
+    console.log('Delete response:', response.data);
+    
     // Handle the new API response format: { success: true, message: "Project removed" }
     if (response.data && response.data.success === true) {
+      console.log('Delete successful with new format');
       return response.data;
     }
     // Fallback for old format
     if (response.data && typeof response.data === 'object') {
+      console.log('Delete successful with old format');
       return response.data;
     }
+    console.log('Delete successful with default format');
     return { success: true, message: 'Project deleted successfully' };
   } catch (error) {
     console.error('Error deleting project:', error);
+    console.error('Error response:', error.response?.data);
     throw error;
   }
 };
